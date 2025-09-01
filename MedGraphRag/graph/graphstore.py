@@ -1,6 +1,6 @@
 from typing import Dict, List
 import networkx as nx
-from graphtypes import Entity, Relation
+from graph.graphtypes import Entity, Relation
 from utils.io import ensure_dir
 import json
 import os

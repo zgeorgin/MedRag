@@ -1,17 +1,17 @@
 from ragconfig import GraphRAGConfig
 from typing import Optional, List, Dict, Any
-from extract import EntityRelationExtractor
-from graphstore import GraphStore
-import tqdm
-
+from graph.extract import EntityRelationExtractor
+from graph.graphstore import GraphStore
+from tqdm import tqdm
+from Model.LLM import LLM
 """
 Строит граф, привязывая отношения к сущностям и чанкам
 """
 
 class GraphBuilder:
-    def __init__(self, cfg: GraphRAGConfig, extractor: Optional[EntityRelationExtractor] = None):
+    def __init__(self, cfg: GraphRAGConfig, llm: LLM, extractor: Optional[EntityRelationExtractor] = None):
         self.cfg = cfg
-        self.extractor = extractor or EntityRelationExtractor()
+        self.extractor = extractor or EntityRelationExtractor(llm)
 
     def run(self, chunks: List[Dict[str, Any]]) -> GraphStore:
         gs = GraphStore()
