@@ -55,7 +55,6 @@ class HybridRetriever:
         ents = ex.extract_entities(query, max_ents=8)
         labels = [e.label for e in ents]
         if not labels:
-            # если сущностей нет — fallback к BM25
             return self.bm25_search(query, k)
         # 2) получить взвешенных соседей
         weights = self.gs.neighbors_weighted(labels, max_hops=2)
@@ -71,7 +70,6 @@ class HybridRetriever:
     def hybrid_search(self, query: str) -> List[Tuple[str, str, float]]:
         v = self.vector_search(query, self.cfg.top_k_vector)
         g = self.graph_search(query, self.cfg.top_k_graph)
-        # нормализуем оценки в [0,1]
         def norm(scores: List[float]) -> List[float]:
             if not scores:
                 return []

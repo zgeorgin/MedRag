@@ -47,7 +47,7 @@ class LLM:
     def get_answer(self, message: str, save_to_history: bool = True) -> str:
         self.messages.append({"role" : "user", "content": message})
         query = self.tok.apply_chat_template(self.messages, tokenize=False, add_generation_prompt=True)
-        answer = self.pipe(query, max_new_tokens=300)[0]["generated_text"][len(query):]
+        answer = self.pipe(query, max_new_tokens=1000)[0]["generated_text"][len(query):]
 
         if save_to_history:
             self.messages.append({"role" : "assistant", "content": answer})

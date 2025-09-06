@@ -3,6 +3,7 @@ import re
 import logging
 from utils.io import strip_md
 from typing import List
+from langchain_text_splitters import RecursiveCharacterTextSplitter
 
 """
 Утилиты для чанкования документов
@@ -36,17 +37,8 @@ def read_text(path: str) -> str:
 
 def chunk_text(text: str, max_tokens: int, overlap: int) -> List[str]:
     tokenizer = SimpleTokenizer()
-    toks = tokenizer.encode(strip_md(text))
-    chunks = []
-    i = 0
-    while i < len(toks):
-        j = min(i + max_tokens, len(toks))
-        chunk = tokenizer.decode(toks[i:j])
-        chunks.append(chunk)
-        if j == len(toks):
-            break
-        i = j - overlap
-        if i < 0:
-            i = 0
+    toks = tokenizer.encode(text) 
+    text_splitter = RecursiveCharacterTextSplitter(chunk_size=500, chunk_overlap=30, separators=["\n\n", "\n", " ", ""])
+    chunks = text_splitter.split_text(text)
     return chunks
 

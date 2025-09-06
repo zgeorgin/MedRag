@@ -17,6 +17,8 @@ def set_seed(seed: int):
 def ensure_dir(path: str):
     os.makedirs(path, exist_ok=True)
 
+def ensure_file(path: str):
+    return os.path.exists(path)
 
 def strip_md(text: str) -> str:
     """

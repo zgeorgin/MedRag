@@ -12,12 +12,13 @@ class GraphRAG:
         logging.basicConfig(level=cfg.log_level, format="[%(levelname)s] %(message)s")
         set_seed(cfg.random_seed)
         self.l = LLM(cfg.hf_model_name)
+        print("1")
 
     def build_all(self):
         # Инжест → Граф
         ing = Ingestor(self.cfg)
         chunks, vecs, ids = ing.run()
-        gb = GraphBuilder(self.cfg)
+        gb = GraphBuilder(self.cfg, self.l)
         gs = gb.run(chunks)
         logging.info(f"Graph nodes: {gs.G.number_of_nodes()}, edges: {gs.G.number_of_edges()}")
 
