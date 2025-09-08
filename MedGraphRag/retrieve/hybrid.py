@@ -8,6 +8,7 @@ from graph.extract import EntityRelationExtractor
 from graph.graphstore import GraphStore
 from rank_bm25 import BM25Okapi
 from ragconfig import GraphRAGConfig
+from Model.LLM import LLM
 """
 Гибридный ретривер с векторным и графовым поиском
 """
@@ -15,6 +16,7 @@ from ragconfig import GraphRAGConfig
 class HybridRetriever:
     def __init__(self, cfg: GraphRAGConfig):
         self.cfg = cfg
+        self.reranker = None
         # Загрузим эмбеддинги
         vec_path = os.path.join(cfg.index_dir, "vectors.npy")
         ids_path = os.path.join(cfg.index_dir, "ids.json")
@@ -49,9 +51,9 @@ class HybridRetriever:
         order = np.argsort(scores)[::-1][:k]
         return [(self.ids[i], float(scores[i])) for i in order]
 
-    def graph_search(self, query: str, k: int) -> List[Tuple[str, float]]:
+    def graph_search(self, query: str, k: int, llm: LLM) -> List[Tuple[str, float]]:
         # 1) из запроса извлечь сущности (или ключевые токены)
-        ex = EntityRelationExtractor()
+        ex = EntityRelationExtractor(llm)
         ents = ex.extract_entities(query, max_ents=8)
         labels = [e.label for e in ents]
         if not labels:
@@ -67,9 +69,9 @@ class HybridRetriever:
         items = sorted(cand_chunks.items(), key=lambda x: x[1], reverse=True)[:k]
         return items
 
-    def hybrid_search(self, query: str) -> List[Tuple[str, str, float]]:
+    def hybrid_search(self, query: str, llm: LLM) -> List[Tuple[str, str, float]]:
         v = self.vector_search(query, self.cfg.top_k_vector)
-        g = self.graph_search(query, self.cfg.top_k_graph)
+        g = self.graph_search(query, self.cfg.top_k_graph, llm)
         def norm(scores: List[float]) -> List[float]:
             if not scores:
                 return []

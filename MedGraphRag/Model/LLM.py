@@ -1,36 +1,37 @@
 import torch
 from transformers import AutoTokenizer, AutoModelForCausalLM, BitsAndBytesConfig, pipeline
-
+from datasets import Dataset
+from transformers.pipelines.pt_utils import KeyDataset
 class LLM:
     def __init__(self, model_id: str):
         self.compute_dtype = torch.bfloat16 if torch.cuda.is_available() and torch.cuda.is_bf16_supported() else torch.float16
 
-        bnb_cfg = BitsAndBytesConfig(
-        load_in_4bit=True,               # INT4
-        bnb_4bit_quant_type="nf4",       # лучшее качество для 4-бит
-        bnb_4bit_use_double_quant=True,  # экономит память
-        bnb_4bit_compute_dtype=self.compute_dtype
-        )
-
+        #bnb_cfg = BitsAndBytesConfig(
+        #load_in_4bit=True,               # INT4
+        #bnb_4bit_quant_type="nf4",       # лучшее качество для 4-бит
+        #bnb_4bit_use_double_quant=True,  # экономит память
+        #bnb_4bit_compute_dtype=self.compute_dtype
+        #)
+        torch.backends.cuda.matmul.allow_tf32 = True
+        torch.set_float32_matmul_precision("high")
         self.tok = AutoTokenizer.from_pretrained(model_id, use_fast=True)
         self.model = AutoModelForCausalLM.from_pretrained(
             model_id,
-            quantization_config=bnb_cfg,
-            device_map="auto",               # сам раскинет по устройствам (ожидаем всё на cuda:0)
-            low_cpu_mem_usage=True,
+            attn_implementation="flash_attention_2",
+            torch_dtype = self.compute_dtype,
+            device_map={"":3}, 
+            use_cache=True
         )
         from transformers import GenerationConfig
 
-        # сбросить generation_config к чистому состоянию на базе config модели
         self.model.generation_config = GenerationConfig.from_model_config(self.model.config)
 
-        # явно выключить сэмплинг и обнулить конфликтующие поля
         gc = self.model.generation_config
         gc.do_sample = False
         gc.temperature = None
         gc.top_p = None
         gc.top_k = None
-        # (при желании) другие: gc.typical_p = None, gc.penalty_alpha = None
+
         self.pipe = pipeline(
             "text-generation",
             model=self.model,
@@ -55,3 +56,31 @@ class LLM:
             self.messages.pop()
         
         return answer
+    
+    def _chat_format(self, system_prompt: str, user_text: str) -> str:
+        """Собираем чат в строку через chat_template, чтобы сохранить поведение Instruct-модели."""
+        messages = [
+            {"role": "system", "content": system_prompt},
+            {"role": "user", "content": user_text}
+        ]
+        return self.tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
+
+    def get_answer_ds(self, ds: Dataset):
+        results: list[str] = []
+        for out in self.pipe(
+            KeyDataset(ds, "text"),    
+            batch_size=16,                 
+            max_new_tokens=1000,
+            truncation=True,
+            pad_token_id=self.tok.eos_token_id, 
+            return_full_text=False,
+            do_sample=False
+        ):
+            if isinstance(out, list) and out and "generated_text" in out[0]:
+                results.append(out[0]["generated_text"])
+            elif isinstance(out, dict) and "generated_text" in out:
+                results.append(out["generated_text"])
+            else:
+                results.append("")
+        return results
+        

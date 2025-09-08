@@ -12,20 +12,25 @@ import json
 if __name__ == "__main__":
    
     cfg = GraphRAGConfig(
-        data_dir=os.environ.get("RAG_DATA_DIR", "./data/KR_RF"),
-        index_dir=os.environ.get("RAG_INDEX_DIR", "./artifacts1/index"),
-        graph_path=os.environ.get("RAG_GRAPH_PATH", "./artifacts1/graph.json"),
-        mapping_path=os.environ.get("RAG_MAP_PATH", "./artifacts1/node2chunks.json"),
-        chunks_path=os.environ.get("RAG_CHUNKS", "./artifacts1/chunks.jsonl"),
+        data_dir=os.environ.get("RAG_DATA_DIR", "./data/Test"),
+        index_dir=os.environ.get("RAG_INDEX_DIR", "./artifacts3/index"),
+        graph_path=os.environ.get("RAG_GRAPH_PATH", "./artifacts3/graph.json"),
+        mapping_path=os.environ.get("RAG_MAP_PATH", "./artifacts3/node2chunks.json"),
+        chunks_path=os.environ.get("RAG_CHUNKS", "./artifacts3/chunks.jsonl"),
         embed_model_name=os.environ.get("RAG_EMBED", "intfloat/multilingual-e5-small"),
         cross_encoder_name=os.environ.get("RAG_RERANK", None),
-        hf_model_name=os.environ.get("RAG_HF_MODEL", "Qwen/Qwen2.5-3B-Instruct"),
+        hf_model_name=os.environ.get("RAG_HF_MODEL", "Qwen/Qwen2.5-32B-Instruct"),
         device=os.environ.get("RAG_DEVICE", "cuda"),
     )
    
     g = GraphRAG(cfg)
     g.build_all()
 
+    #PROMPT = "Ты - медицинский помощник. Отвечай на вопросы, которые будут тебе даны вместе с вспомогательной информацией. Отвечай только по ней!"
+    #question = "Чем характеризуется вторая степень травмы селезёнки по классификации Пугачёва?"
+    #answer = g.answer(PROMPT, question)
+    #print(answer)
+    
     if False:
         question_filename = "datasets/test.jsonl"
         questions = get_questions(filename)

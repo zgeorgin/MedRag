@@ -32,6 +32,9 @@ class Chunk:
         self.ord = ord
         self.text = text
     
+    def dump_json(self):
+        return {"id" : self.id, "file" : self.file, "ord" : self.ord, "text" : self.text}
+    
 
 
 class Ingestor:

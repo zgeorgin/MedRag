@@ -24,8 +24,7 @@ class GraphRAG:
 
     def answer(self, prompt: str, question: str) -> Dict[str, Any]:
         retr = HybridRetriever(self.cfg)
-        ranked = retr.hybrid_search(question)
-        # Подготовим сниппеты для LLM
+        ranked = retr.hybrid_search(question, self.l)
         snippets = [(cid, txt) for cid, txt, sc in ranked]
         info = []
         for cid, text in snippets:
@@ -35,8 +34,10 @@ class GraphRAG:
         info = "\n".join(info)
         self.l.set_prompt(prompt)
         message = f"Вопрос: {question} \n\n Вспомогательная информация: \n {info}"
+        answer = self.l.get_answer(message, False)
+        print(message)
         return {
             "question": question,
-            "answer": message,
+            "answer": answer,
             "citations": [cid for cid, _, _ in ranked]
         }
